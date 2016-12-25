@@ -7,7 +7,7 @@
 * 第三方服务的支持
 	* 对hystrix的支持
 	* 对jersey的支持
-* 管理后台
+* 管理后台TODO
 * 日志说明
 * 性能测试
 
@@ -139,8 +139,36 @@ SampleService sampleService = Forest.from(SampleService.class, ServiceProviderCo
 
 ## 常用功能介绍
 
+### 压缩方式&序列化方式
+Forest在协议层面支持多种压缩方式&多种序列化方式，也就是说，你可以指定某一个请求的压缩方式和序列化的方式。压缩方式和序列化方式的粒度都是每个请求的。
+- 目前支持的压缩方式：1.gzip 2.snappy
+- 目前支持的序列化方式：1.hession2, 2.fastjson, 3.kyro
+
+### 负载均衡
+
+``` java
+RANDOM, ROBBIN, HASH
+```
+
+### 容错
+
+```java
+ FAIL_FAST,
+ FAIL_OVER,
+```
+### 客户端的隔离
+Forest支持定制策略，（在一个时间段出现一定次数的错误，则自动将服务隔离开来，一段时间后恢复）
+
+### 内置连接池
+Forest采用common-pool2连接池来管理连接，每个客户端的proxy对应一个或者多个pool，不需要额外的创建连接池来提供吞吐。
+
+## 第三方服务的支持
+
 ### Forest基于hystrix使用示例
 hystrix是一个非常优秀的服务容错组件，这里也非常推荐能使用hystrix对forest提供的服务做一层包装来加强服务的容错降级能力。
+
+### 服务端支持连接器&限流
+Forest可以自定义拦截器，同时也可以自定义限流。只需要在发布的方法上面加上对应的注解。
 
 ``` java
 @Component
@@ -209,6 +237,7 @@ http.server.start=true
 ```
 其他的参数配置，详见：com.zhizus.forest.common.config.ServerConfig
 之后，我们可以无阻碍的使用基于jersey的restful服务了。
+
 
 
 
