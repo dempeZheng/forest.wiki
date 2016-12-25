@@ -8,7 +8,6 @@
 	* 对hystrix的支持
 	* 对jersey的支持
 * 管理后台TODO
-* 日志说明
 * 性能测试
 
 ## 基本介绍
@@ -239,6 +238,53 @@ http.server.start=true
 之后，我们可以无阻碍的使用基于jersey的restful服务了。
 
 
+## 性能测试
+
+对Forest进行了简单的压测，发现在hession2的序列化方式下，win64 8g内存可以达到8w+的tps。
+其他的情况也均在3w+的tps。
+
+>当然Forest应该还有一些性能优化空间，到目前为止，还没有对其进行一些性能优化。
+
+client代码：
+
+``` java
+ public static void benchmarkTest() throws Exception {
+        final SampleService sampleService = Forest.from(SampleService.class);
+        ExecutorService executorService = Executors.newCachedThreadPool();
+        for (int i = 0; i < 20; i++) {
+            executorService.submit(new Runnable() {
+                @Override
+                public void run() {
+                    for (int i = 0; i < 1000000000; i++) {
+                        String say = sampleService.echo("hello");
+                        if (i % 10000 == 0) {
+                            System.out.println(say);
+                        }
+                    }
+                }
+            });
+        }
+    }
+```
+服务端加上系统自带的metric拦截器：
+
+``` java
+ @Interceptor("metricInterceptor")
+    @MethodExport
+    @Override
+    public String echo(String msg) {
+        return "echo>>> " + msg;
+    }
+```
+
+console日志：
+
+```accesslog
+23:10:10.295 [pool-1-thread-1] INFO MetricInterceptor 34 - methodName:/sampleService/say, current tps:83342, avgTime:0, maxTime:63, minTime:0
+23:10:11.298 [pool-1-thread-1] INFO MetricInterceptor 34 - methodName:/sampleService/say, current tps:86271, avgTime:0, maxTime:63, minTime:0
+23:10:12.295 [pool-1-thread-1] INFO MetricInterceptor 34 - methodName:/sampleService/say, current tps:86063, avgTime:0, maxTime:63, minTime:0
+23:10:13.295 [pool-1-thread-1] INFO MetricInterceptor 34 - methodName:/sampleService/say, current tps:84305, avgTime:0, maxTime:63, minTime:0
+```
 
 
 
