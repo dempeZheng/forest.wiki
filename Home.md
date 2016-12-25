@@ -18,11 +18,11 @@ Forest是一套高性能、易于使用的分布式远程服务调用(RPC)框架
     * 集群使用示例
     * 其他调用示例
 
-* 用户指南
+* [用户指南](https://github.com/dempeZheng/forest/wiki/zh_userguide)
     * 基本介绍
     * 使用Forest
     * 配置说明
-* 运维及监控
+    * 第三方服务支持
     * 性能测试
 * 开发指南
 * 常见问题
