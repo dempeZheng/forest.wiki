@@ -1,8 +1,6 @@
 * 快速入门
     * 简单调用示例
     * 集群调用示例
-    * 使用ZooKeeper作为注册中心
-    * 其他调用示例
 
 快速入门中会给出一些基本使用场景下的配置方式，更详细的使用文档请参考用户指南.
 
@@ -11,7 +9,7 @@
 JDK 1.7或更高版本。
 java依赖管理工具，如Maven或Gradle。
 
-简单调用示例
+## 简单调用示例
 
 在pom中添加依赖
 
@@ -115,7 +113,7 @@ public class SampleServer {
 4.客户端开发
 
 ``` java
- SampleService sampleService = Forest.from(SampleService.class, ServiceProviderConfig.Builder.newBuilder()
+SampleService sampleService = Forest.from(SampleService.class, ServiceProviderConfig.Builder.newBuilder()
                 .withMethodConfig("say", MethodConfig.Builder.newBuilder()
                         .withCompressType(CompressType.None)
                         .withSerializeType(SerializeType.Fastjson)
@@ -128,3 +126,37 @@ public class SampleServer {
 
         String hello = sampleService.say("hello");
 ```
+
+## 集群调用示例
+在集群环境下，forest要依赖外部的服务发现组件，目前仅支持zookeeper
+
+ZooKeeper安装与启动 （请参考zookeeper官方文档）
+
+1.在server spring配置xml中定义如下：
+
+
+``` xml
+<bean id="registry" class="com.zhizus.forest.common.registry.impl.ZkServiceDiscovery">
+    <property name="connStr" value="localhost:2181"/>
+</bean>
+
+<bean id="forestServer" class="com.zhizus.forest.support.spring.ForestServerBean">
+    <property name="registry" ref="registry"></property>
+</bean>
+```
+
+2.client spring配置xml定义如下：
+
+``` xml
+   <bean id="zkRegistry" class="com.zhizus.forest.common.registry.impl.ZkServiceDiscovery">
+        <property name="connStr" value="localhost:2181"/>
+    </bean>
+
+    <bean id="sampleServiceProxy" class="com.zhizus.forest.support.spring.ForestProxyFactoryBean">
+        <property name="serviceInterface" value="com.zhizus.forest.demo.api.SampleService"/>
+        <!--注册本地-->
+        <property name="discovery" ref="zkRegistry"/>
+    </bean>
+```
+
+
