@@ -13,7 +13,7 @@ Forest是一套高性能、易于使用的分布式远程服务调用(RPC)框架
 
 # 文档索引
 
-* 快速入门
+* [快速入门](https://github.com/dempeZheng/forest/wiki/zh_quick_start)
     * 简单调用示例
     * 集群使用示例
     * 其他调用示例
