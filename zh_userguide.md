@@ -3,16 +3,10 @@
 	* 架构概述
 	* 模块概述
 	* 配置概述
-* 使用Forest
-	* 工程依赖
-	* 处理调用异常
-	* 配置说明
-	* 协议与连接
-	* 注册中心与服务发现
-	* 服务提供方
-	* 服务调用方
-	* 配置清单
 * 常用功能介绍
+* 第三方服务的支持
+	* 对hystrix的支持
+	* 对jersey的支持
 * 管理后台
 * 日志说明
 * 性能测试
@@ -142,6 +136,82 @@ SampleService sampleService = Forest.from(SampleService.class, ServiceProviderCo
                         .build())
                 .build());
 ```
+
+## 常用功能介绍
+
+### Forest基于hystrix使用示例
+hystrix是一个非常优秀的服务容错组件，这里也非常推荐能使用hystrix对forest提供的服务做一层包装来加强服务的容错降级能力。
+
+``` java
+@Component
+public class SampleServiceCommand {
+
+    @Resource(name = "sampleServiceProxy")
+    SampleService remoteServiceRef;
+
+    @HystrixCommand(groupKey = "ExampleGroup", commandKey = "HelloWorld", threadPoolKey = "HelloWorldPool", fallbackMethod = "sayFallback")
+    public String say(String str) {
+        String say = remoteServiceRef.say(str);
+        System.out.println("say:" + say);
+        str.toString();
+        return say;
+    }
+
+    public String sayFallback(String str) {
+        return "sayFallBack:" + str;
+    }
+}
+```
+xml 配置如下：
+
+``` xml
+  <context:component-scan base-package="com.zhizus.forest.demo.client"/>
+
+    <!--添加hystrix aop-->
+    <aop:aspectj-autoproxy/>
+    <bean id="hystrixAspect" class="com.netflix.hystrix.contrib.javanica.aop.aspectj.HystrixCommandAspect"></bean>
+
+    <bean id="methodConfig" class="com.zhizus.forest.common.config.MethodConfig">
+        <property name="compressType">
+            <util:constant static-field="com.zhizus.forest.common.CompressType.None"/>
+        </property>
+        <property name="serializeType">
+            <util:constant static-field="com.zhizus.forest.common.SerializeType.Fastjson"/>
+        </property>
+        <property name="timeout" value="5000"/>
+    </bean>
+
+    <bean id="zkRegistry" class="com.zhizus.forest.common.registry.impl.ZkServiceDiscovery">
+        <property name="connStr" value="localhost:2181"/>
+    </bean>
+
+    <bean id="sampleServiceProxy" class="com.zhizus.forest.support.spring.ForestProxyFactoryBean">
+        <property name="serviceInterface" value="com.zhizus.forest.demo.api.SampleService"/>
+        <!--注册本地-->
+        <property name="discovery" ref="zkRegistry"/>
+        <!--methodConfMap如果不配置，则使用接口方法注解上面的配置-->
+        <property name="methodConfigMap">
+            <map>
+                <entry key="echo" value-ref="methodConfig"/>
+                <entry key="say" value-ref="methodConfig"/>
+            </map>
+        </property>
+    </bean>
+```
+### 对jersey的支持
+
+有时候，我们需要同时暴露http服务供第三方服务调用或者测试。针对这些情况，Forest支持基于jersey的restful服务。
+
+http服务打开的开关：server.properties
+
+```
+http.server.start=true
+```
+其他的参数配置，详见：com.zhizus.forest.common.config.ServerConfig
+之后，我们可以无阻碍的使用基于jersey的restful服务了。
+
+
+
 
 
 
